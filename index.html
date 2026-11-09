@@ -137,12 +137,12 @@ tr.flash td{animation:flashrow 1.3s ease-out}@keyframes flashrow{0%,55%{backgrou
 .pager{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}.pgb{display:flex;align-items:center;gap:10px;font-size:13px}.pgb .btn{padding:6px 12px}.pgb select{padding:6px 8px}.btn:disabled{opacity:.4;cursor:default}
 .g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g4 .kpi .v{font-size:26px}.g5{grid-template-columns:repeat(5,minmax(0,1fr));margin-top:14px}
 .kpi2{background:var(--panel);border-left:4px solid var(--blue);padding:14px 16px}.kpi2 .l{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}.kpi2 .v{font-size:19px;font-weight:700;margin-top:6px}
-.g5 .kpi2:nth-child(4){border-left-color:var(--red)}.g5 .kpi2:nth-child(5){border-left-color:var(--yellow)}
+.g5 .kpi2:nth-child(4){border-left-color:var(--red)}.g5 .kpi2:nth-child(5){border-left-color:var(--yellow)}.g6{grid-template-columns:repeat(6,minmax(0,1fr));margin-top:14px}.g6 .kpi2:nth-child(4){border-left-color:#94A3B8}.g6 .kpi2:nth-child(5){border-left-color:var(--red)}.g6 .kpi2:nth-child(6){border-left-color:var(--yellow)}.g6 .kpi2 .v{font-size:18px}
 .ovrow{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:20px}.ovrow>div{display:flex;flex-direction:column}.ovrow>div>.card{flex:1}
 .stc{display:flex;gap:10px}.stn{flex:1;text-align:center;border-radius:10px;padding:10px 6px}.stn b{display:block;font-size:26px;line-height:1.1}.stn span{font-size:12px;font-weight:600}
 .sbar{display:flex;height:8px;border-radius:5px;overflow:hidden;background:var(--panel-2);margin:14px 0 12px}.sbar i{display:block;height:100%}
 .sli{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:13px}.sli span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:1100px){.g4,.g5{grid-template-columns:repeat(2,minmax(0,1fr))}.ovrow{grid-template-columns:1fr}}
+@media(max-width:1100px){.g4,.g5,.g6{grid-template-columns:repeat(2,minmax(0,1fr))}.ovrow{grid-template-columns:1fr}}
 .chartbox{position:relative;height:300px}
 #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);padding:10px 18px;border-radius:9px;font-size:13px;display:none;z-index:9}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start;margin-top:6px}.two h3{font-size:15px;margin:10px 0 4px}.two table{min-width:0;font-size:12.5px}.two th,.two td{padding:8px 8px}.two .gi{width:105px !important}.two .gc{min-width:90px !important}@media(max-width:1150px){.two{grid-template-columns:1fr}}
@@ -203,7 +203,7 @@ tr.flash td{animation:flashrow 1.3s ease-out}@keyframes flashrow{0%,55%{backgrou
     <h1>Overview</h1><div class="note">Ringkasan top up &amp; sisa saldo iklan — top up/spend mengikuti periode, saldo selalu kumulatif</div>
     <h2>Ringkasan</h2><div id="kpis"></div>
     <div class="ovrow"><div><h2>Top Up vs Spend per Agensi</h2><div class="card"><div class="chartbox"><canvas id="ch"></canvas></div></div></div><div><h2>Status Akun Iklan</h2><div class="card" id="ovStat"></div></div></div>
-    <h2>Saldo per Agensi</h2><div class="ts"><table><thead><tr><th>Agensi</th><th class="r">Saldo Awal Agensi</th><th class="r">Top Up Agensi</th><th class="r">Dialokasi ke Akun</th><th class="r">Saldo Akhir Agensi</th><th class="r">Saldo Awal Akun</th><th class="r">Spend + PPN</th><th class="r">Sisa Saldo Akun</th><th class="r">Titipan di Agensi</th><th class="r">Hutang ke Agensi</th></tr></thead><tbody id="tAg"></tbody></table></div>
+    <h2>Saldo per Agensi</h2><div class="ts"><table><thead><tr><th>Agensi</th><th class="r">Saldo Awal Agensi</th><th class="r">Top Up Agensi</th><th class="r">Dialokasi ke Akun</th><th class="r">Saldo Akhir Agensi</th><th class="r">Saldo Awal Akun</th><th class="r">Spend Non-PPN</th><th class="r">Spend + PPN (info)</th><th class="r">Sisa Saldo Akun</th><th class="r">Titipan di Agensi</th><th class="r">Hutang ke Agensi</th></tr></thead><tbody id="tAg"></tbody></table></div>
   </div>
 
   <div class="page" id="p-agensi">
@@ -306,6 +306,8 @@ const iso=d=>d.toLocaleDateString('sv-SE');
 const sum=(a,f)=>a.reduce((s,x)=>s+(+x[f]||0),0);
 const spv=x=>+x.spendppn||+x.spend||0;
 const sumSp=a=>a.reduce((s,x)=>s+spv(x),0);
+const spn=x=>(x.spend!==undefined&&x.spend!=='')?(+x.spend||0):(+x.spendppn||0); /* spend SEBELUM PPN */
+const sumSpN=a=>a.reduce((s,x)=>s+spn(x),0);
 const ppnOf=ak=>{const a=D.akun.find(x=>same(x.nama,ak)),g=a&&D.agensi.find(x=>same(x.nama,a.agensi));return g?(+g.ppn||0):0};
 const titipAg=g=>g?Math.max(0,balAt('agensi',g,addDay($('#dTo').value,1))):D.agensi.reduce((s,x)=>s+titipAg(x.nama),0); /* saldo agensi plus = titipan (sudah top up ke agensi, belum dialokasi ke akun) */
 const autoHut=g=>g?Math.max(0,-balAt('agensi',g,addDay($('#dTo').value,1))):D.agensi.reduce((s,x)=>s+autoHut(x.nama),0); /* saldo agensi minus = dana dipakai melebihi top up = hutang ke agensi, hilang otomatis saat top up berikutnya menutup */
@@ -327,7 +329,7 @@ const addDay=(d,n)=>{const x=new Date(d+'T00:00:00');x.setDate(x.getDate()+n);re
 const rng=(t,a,b)=>t>=a&&t<b;
 const ed=x=>(x.jam&&x.jam>cutT(x.tanggal))?addDay(x.tanggal,1):x.tanggal; /* top up setelah cut-off masuk periode berikutnya */
 function flow(kind,name,a,b){
-  if(kind==='akun')return sum(D.tpakun.filter(x=>same(x.akun,name)&&rng(ed(x),a,b)),'nominal')-sumSp(D.spend.filter(x=>same(x.akun,name)&&rng(x.tanggal,a,b)));
+  if(kind==='akun')return sum(D.tpakun.filter(x=>same(x.akun,name)&&rng(ed(x),a,b)),'nominal')-sumSpN(D.spend.filter(x=>same(x.akun,name)&&rng(x.tanggal,a,b))); /* sisa saldo pakai spend NON-PPN (PPN tidak dipotong dobel) */
   const aks=D.akun.filter(k=>same(k.agensi,name)).map(k=>k.nama);
   return sum(D.tpagensi.filter(x=>same(x.agensi,name)&&rng(ed(x),a,b)),'nominal')-sum(D.tpakun.filter(x=>aks.some(n=>same(n,x.akun))&&rng(ed(x),a,b)),'nominal');
 }
@@ -336,10 +338,10 @@ function anchor(kind,name,dt){return D.saldoawal.filter(x=>x.jenis===kind&&same(
 function balAt(kind,name,dt){const an=anchor(kind,name,dt);return (an?+an.nominal||0:0)+flow(kind,name,an?an.bulan.slice(0,10):'0000-00-00',dt)}
 function akStat(a){const f=$('#dFrom').value,e=addDay($('#dTo').value,1);
   return {awal:balAt('akun',a.nama,f),sisa:balAt('akun',a.nama,e),
-    topP:sum(D.tpakun.filter(x=>same(x.akun,a.nama)&&inP(ed(x))),'nominal'),spdP:sumSp(D.spend.filter(x=>same(x.akun,a.nama)&&inP(x.tanggal)))}}
+    topP:sum(D.tpakun.filter(x=>same(x.akun,a.nama)&&inP(ed(x))),'nominal'),spdP:sumSp(D.spend.filter(x=>same(x.akun,a.nama)&&inP(x.tanggal))),spdN:sumSpN(D.spend.filter(x=>same(x.akun,a.nama)&&inP(x.tanggal)))}}
 function agStat(g){const f=$('#dFrom').value,e=addDay($('#dTo').value,1),aks=D.akun.filter(a=>same(a.agensi,g)),st=aks.map(akStat);
   return {aks,depP:sum(D.tpagensi.filter(x=>same(x.agensi,g)&&inP(ed(x))),'nominal'),awalAg:balAt('agensi',g,f),saldo:balAt('agensi',g,e),
-    topAkP:st.reduce((s,x)=>s+x.topP,0),spdP:st.reduce((s,x)=>s+x.spdP,0),awalAk:st.reduce((s,x)=>s+x.awal,0),sisaAk:st.reduce((s,x)=>s+x.sisa,0)}}
+    topAkP:st.reduce((s,x)=>s+x.topP,0),spdP:st.reduce((s,x)=>s+x.spdP,0),spdN:st.reduce((s,x)=>s+x.spdN,0),awalAk:st.reduce((s,x)=>s+x.awal,0),sisaAk:st.reduce((s,x)=>s+x.sisa,0)}}
 const agNames=()=>D.agensi.filter(g=>g.aktif!=='tidak').map(g=>g.nama);
 
 /* ---------- sync ---------- */
@@ -424,7 +426,7 @@ function akIns(){
   const el=$('#akIns'),t=$('#gTgl-akun').value;if(!el||!t)return;
   const ag=$('#gAg-akun').value,isSp=$('#akg-sp').classList.contains('on');
   const aks=D.akun.filter(a=>a.aktif!=='tidak'&&(!ag||same(a.agensi,ag)));
-  const avg=a=>sumSp(D.spend.filter(x=>same(x.akun,a.nama)&&x.tanggal>=addDay(t,-7)&&x.tanggal<t))/7;
+  const avg=a=>sumSpN(D.spend.filter(x=>same(x.akun,a.nama)&&x.tanggal>=addDay(t,-7)&&x.tanggal<t))/7;
   const info=aks.map(a=>{const s=akStat(a).sisa,v=avg(a);return {a,s,v,d:v>0?s/v:null}});
   const days=i=>i.s<=0?'Habis':'±'+Math.max(1,Math.floor(i.d))+' hari';
   const col=i=>i.s<=0||i.d<=2?'red':'yellow';
@@ -473,7 +475,7 @@ function renderAkCards(){
   const shown=akTab==='__all'?rows:rows.filter(r=>same(r.a.agensi,akTab));
   $('#akSum').textContent=shown.length+' akun · total sisa saldo '+rp(shown.reduce((t,r)=>t+r.s.sisa,0));
   $('#akCards').innerHTML=shown.map(({a,s})=>{const lv=lvOf(s);
-    return `<div class="ac" data-lv="${lv[0]}"><div class="h"><span>${esc(a.nama)}</span><span class="tag ${lv[0]}">${lv[1]}</span></div><div class="row"><span>Agensi</span><b>${esc(a.agensi)}</b></div><div class="row"><span>Saldo awal periode</span><b>${rp(s.awal)}</b></div><div class="row"><span>+ Top up periode</span><b>${rp(s.topP)}</b></div><div class="row"><span>− Spend + PPN periode</span><b>${rp(s.spdP)}</b></div><div class="row"><span>Sisa saldo</span><b style="color:var(--${lv[0]==='ok'?'green':lv[0]==='warn'?'yellow':'red'})">${rp(s.sisa)}</b></div><div style="margin-top:8px"><a href="#" class="note" data-delak="${esc(a.nama)}">Hapus akun</a></div></div>`}).join('')||'<div class="note">'+(D.akun.length?'Tidak ada akun di agensi ini.':'Belum ada akun iklan.')+'</div>';
+    return `<div class="ac" data-lv="${lv[0]}"><div class="h"><span>${esc(a.nama)}</span><span class="tag ${lv[0]}">${lv[1]}</span></div><div class="row"><span>Agensi</span><b>${esc(a.agensi)}</b></div><div class="row"><span>Saldo awal periode</span><b>${rp(s.awal)}</b></div><div class="row"><span>+ Top up periode</span><b>${rp(s.topP)}</b></div><div class="row"><span>− Spend (non-PPN) periode</span><b>${rp(s.spdN)}</b></div><div class="row"><span>Sisa saldo</span><b style="color:var(--${lv[0]==='ok'?'green':lv[0]==='warn'?'yellow':'red'})">${rp(s.sisa)}</b></div><div style="margin-top:8px"><a href="#" class="note" data-delak="${esc(a.nama)}">Hapus akun</a></div></div>`}).join('')||'<div class="note">'+(D.akun.length?'Tidak ada akun di agensi ini.':'Belum ada akun iklan.')+'</div>';
 }
 const PG={};
 function pager(id,rows,empty){
@@ -489,15 +491,15 @@ function renderAll(){
   const ag=agNames(),st=ag.map(agStat);
   const tot=k=>st.reduce((s,x)=>s+x[k],0);
   const kc=(arr,c)=>arr.map(x=>`<div class="card ${c}"><div class="l">${x[0]}</div><div class="v">${x[1]}</div></div>`).join('');
-  $('#kpis').innerHTML='<div class="grid g4">'+kc([['Saldo Akhir Agensi',rp(tot('saldo'))],['Sisa Saldo Akun Iklan',rp(tot('sisaAk'))],['Top Up Agensi (periode)',rp(tot('depP'))],['Spend + PPN (periode)',rp(tot('spdP'))]],'kpi')+'</div><div class="grid g5">'+kc([['Saldo Awal Agensi',rp(tot('awalAg'))],['Saldo Awal Akun Iklan',rp(tot('awalAk'))],['Top Up ke Akun (periode)',rp(tot('topAkP'))],['Titipan di Agensi',rp(titipAg())],['Hutang ke Agensi',rp(autoHut())]],'kpi2')+'</div>';
+  $('#kpis').innerHTML='<div class="grid g4">'+kc([['Saldo Akhir Agensi',rp(tot('saldo'))],['Sisa Saldo Akun Iklan',rp(tot('sisaAk'))],['Top Up Agensi (periode)',rp(tot('depP'))],['Spend Non-PPN (periode)',rp(tot('spdN'))]],'kpi')+'</div><div class="grid g6">'+kc([['Saldo Awal Agensi',rp(tot('awalAg'))],['Saldo Awal Akun Iklan',rp(tot('awalAk'))],['Top Up ke Akun (periode)',rp(tot('topAkP'))],['Spend + PPN (info)',rp(tot('spdP'))],['Titipan di Agensi',rp(titipAg())],['Hutang ke Agensi',rp(autoHut())]],'kpi2')+'</div>';
   const sa=D.akun.filter(a=>a.aktif!=='tidak').map(a=>({a,s:akStat(a).sisa})),mn=minS(),cn={ok:sa.filter(x=>x.s>=mn).length,warn:sa.filter(x=>x.s>0&&x.s<mn).length,bad:sa.filter(x=>x.s<=0).length},at=sa.filter(x=>x.s<mn).sort((x,y)=>x.s-y.s);
   $('#ovStat').innerHTML='<div class="stc"><div class="stn ok"><b>'+cn.ok+'</b><span>Aman</span></div><div class="stn warn"><b>'+cn.warn+'</b><span>Menipis</span></div><div class="stn bad"><b>'+cn.bad+'</b><span>Habis</span></div></div>'+
     '<div class="sbar"><i style="width:'+(sa.length?cn.ok/sa.length*100:0)+'%;background:var(--green)"></i><i style="width:'+(sa.length?cn.warn/sa.length*100:0)+'%;background:var(--yellow)"></i><i style="width:'+(sa.length?cn.bad/sa.length*100:0)+'%;background:var(--red)"></i></div>'+
     (at.length?'<div class="note" style="font-weight:600;margin-bottom:4px">Perlu perhatian</div>'+at.slice(0,5).map(x=>'<div class="sli"><span title="'+esc(x.a.nama)+'">'+esc(x.a.nama)+'</span><b style="color:var(--'+(x.s<=0?'red':'yellow')+');white-space:nowrap">'+rp(x.s)+'</b></div>').join('')+(at.length>5?'<div class="note" style="margin-top:6px">+'+(at.length-5)+' akun lainnya</div>':''):'<div class="note" style="color:var(--green);font-weight:600">'+(sa.length?'Semua akun aman ✓':'Belum ada akun iklan.')+'</div>');
-  $('#tAg').innerHTML=ag.map((g,i)=>{const s=st[i];return `<tr><td><b>${esc(g)}</b></td><td class="r">${rp(s.awalAg)}</td><td class="r">${rp(s.depP)}</td><td class="r">${rp(s.topAkP)}</td><td class="r"><b>${rp(s.saldo)}</b></td><td class="r">${rp(s.awalAk)}</td><td class="r">${rp(s.spdP)}</td><td class="r"><b>${rp(s.sisaAk)}</b></td>${(()=>{const t=titipAg(g);return `<td class="r">${t>0?`<span class="tag warn">${rp(t)}</span>`:'<span class="note">-</span>'}</td>`})()}${(()=>{const v=autoHut(g);return `<td class="r">${v>0?`<span class="tag bad">${rp(v)}</span>`:'<span class="note">-</span>'}</td>`})()}</tr>`}).join('')||'<tr><td colspan="10" class="note">Belum ada agensi — tambahkan di menu Top Up Agensi.</td></tr>';
+  $('#tAg').innerHTML=ag.map((g,i)=>{const s=st[i];return `<tr><td><b>${esc(g)}</b></td><td class="r">${rp(s.awalAg)}</td><td class="r">${rp(s.depP)}</td><td class="r">${rp(s.topAkP)}</td><td class="r"><b>${rp(s.saldo)}</b></td><td class="r">${rp(s.awalAk)}</td><td class="r">${rp(s.spdN)}</td><td class="r" style="opacity:.6">${rp(s.spdP)}</td><td class="r"><b>${rp(s.sisaAk)}</b></td>${(()=>{const t=titipAg(g);return `<td class="r">${t>0?`<span class="tag warn">${rp(t)}</span>`:'<span class="note">-</span>'}</td>`})()}${(()=>{const v=autoHut(g);return `<td class="r">${v>0?`<span class="tag bad">${rp(v)}</span>`:'<span class="note">-</span>'}</td>`})()}</tr>`}).join('')||'<tr><td colspan="11" class="note">Belum ada agensi — tambahkan di menu Top Up Agensi.</td></tr>';
   if(chart)chart.destroy();
   const cs=getComputedStyle(document.documentElement),tc=cs.getPropertyValue('--muted').trim(),gc=cs.getPropertyValue('--line').trim();
-  chart=new Chart($('#ch'),{type:'bar',data:{labels:ag,datasets:[{label:'Top Up Agensi',data:st.map(s=>s.depP),backgroundColor:'#22C55E'},{label:'Top Up ke Akun',data:st.map(s=>s.topAkP),backgroundColor:'#38BDF8'},{label:'Spend',data:st.map(s=>s.spdP),backgroundColor:'#A78BFA'}]},
+  chart=new Chart($('#ch'),{type:'bar',data:{labels:ag,datasets:[{label:'Top Up Agensi',data:st.map(s=>s.depP),backgroundColor:'#22C55E'},{label:'Top Up ke Akun',data:st.map(s=>s.topAkP),backgroundColor:'#38BDF8'},{label:'Spend (non-PPN)',data:st.map(s=>s.spdN),backgroundColor:'#A78BFA'}]},
     options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:tc}}},scales:{x:{ticks:{color:tc},grid:{color:gc}},y:{beginAtZero:true,suggestedMax:1000000,ticks:{color:tc,maxTicksLimit:6,callback:v=>v>=1e6?'Rp '+Number((v/1e6).toFixed(1))+' jt':v>=1e3?'Rp '+Math.round(v/1e3)+' rb':'Rp '+Math.round(v)},grid:{color:gc}}}}});
   // agensi page
   $('#agList').innerHTML=D.agensi.map(g=>`<span class="tag ${g.aktif==='tidak'?'warn':'ok'}">${esc(g.nama)} · PPN ${+g.ppn||0}% <a href="#" data-ppnag="${esc(g.nama)}" title="Ubah PPN" style="color:inherit;text-decoration:none">✎</a> <a href="#" data-delag="${esc(g.nama)}" style="color:inherit;text-decoration:none">✕</a></span>`).join('');
@@ -519,12 +521,12 @@ function buildReport(){
   const only=$('#lpAg').value,det=$('#lpDet').value==='1',ag=agNames().filter(g=>!only||g===only);
   const f=d=>d.split('-').reverse().join('/');
   let t='📊 *Laporan Saldo Iklan*\n🗓 '+f($('#dFrom').value)+' – '+f($('#dTo').value)+'\n⏱ Periode: '+cutT(addDay($('#dFrom').value,-1))+' '+f(addDay($('#dFrom').value,-1))+' s/d '+cutT($('#dTo').value)+' '+f($('#dTo').value)+'\n';
-  const T={awal:0,dep:0,spd:0,saldo:0,awalAk:0,sisa:0};
-  ag.forEach(g=>{const s=agStat(g);T.awal+=s.awalAg;T.dep+=s.depP;T.spd+=s.spdP;T.saldo+=s.saldo;T.awalAk+=s.awalAk;T.sisa+=s.sisaAk;
-    t+='\n*'+g+'*\n• Saldo awal agensi: '+rp(s.awalAg)+'\n• Top up agensi: '+rp(s.depP)+'\n• Dialokasi ke akun: '+rp(s.topAkP)+'\n• Saldo akhir agensi: '+rp(s.saldo)+'\n• Saldo awal akun: '+rp(s.awalAk)+'\n• Spend + PPN: '+rp(s.spdP)+'\n• Sisa saldo akun: '+rp(s.sisaAk)+'\n';
+  const T={awal:0,dep:0,spd:0,spn:0,saldo:0,awalAk:0,sisa:0};
+  ag.forEach(g=>{const s=agStat(g);T.awal+=s.awalAg;T.dep+=s.depP;T.spd+=s.spdP;T.spn+=s.spdN;T.saldo+=s.saldo;T.awalAk+=s.awalAk;T.sisa+=s.sisaAk;
+    t+='\n*'+g+'*\n• Saldo awal agensi: '+rp(s.awalAg)+'\n• Top up agensi: '+rp(s.depP)+'\n• Dialokasi ke akun: '+rp(s.topAkP)+'\n• Saldo akhir agensi: '+rp(s.saldo)+'\n• Saldo awal akun: '+rp(s.awalAk)+'\n• Spend non-PPN: '+rp(s.spdN)+'\n• Spend + PPN (info): '+rp(s.spdP)+'\n• Sisa saldo akun: '+rp(s.sisaAk)+'\n';
     {const hu=autoHut(g),ti=titipAg(g);if(ti)t+='• Titipan di agensi (belum dialokasi): '+rp(ti)+'\n';if(hu)t+='• Hutang ke agensi: '+rp(hu)+'\n'}
     if(det)s.aks.forEach(a=>{const k=akStat(a);t+='   – '+a.nama+': awal '+rp(k.awal)+' → sisa '+rp(k.sisa)+(k.sisa<=0?' ❌':k.sisa<minS()?' ⚠️ menipis':'')+'\n'})});
-  t+='\n*TOTAL*\n• Saldo awal agensi: '+rp(T.awal)+'\n• Top up agensi: '+rp(T.dep)+'\n• Saldo akhir agensi: '+rp(T.saldo)+'\n• Saldo awal akun: '+rp(T.awalAk)+'\n• Spend + PPN: '+rp(T.spd)+'\n• Sisa saldo akun: '+rp(T.sisa);
+  t+='\n*TOTAL*\n• Saldo awal agensi: '+rp(T.awal)+'\n• Top up agensi: '+rp(T.dep)+'\n• Saldo akhir agensi: '+rp(T.saldo)+'\n• Saldo awal akun: '+rp(T.awalAk)+'\n• Spend non-PPN: '+rp(T.spn)+'\n• Spend + PPN (info): '+rp(T.spd)+'\n• Sisa saldo akun: '+rp(T.sisa);
   const tT=ag.reduce((s,g)=>s+titipAg(g),0),hT=ag.reduce((s,g)=>s+autoHut(g),0);if(tT)t+='\n• Titipan di agensi: '+rp(tT);if(hT)t+='\n• Hutang ke agensi: '+rp(hT);
   {const e=$('#dTo').value,ct=cutT(e),agSet=new Set(ag.map(x=>x.toLowerCase()));
     const late=[...D.tpagensi.filter(x=>x.tanggal===e&&x.jam>ct&&agSet.has(String(x.agensi).toLowerCase())).map(x=>({j:x.jam,n:x.agensi+' (top up agensi)',v:+x.nominal||0})),
@@ -573,16 +575,16 @@ $('#lpReset').onclick=buildReport;
 function exportXls(){
   if(typeof XLSX==='undefined')return toast('Library Excel belum termuat, cek koneksi internet');
   const only=$('#lpAg').value,ag=agNames().filter(g=>!only||g===only),f=$('#dFrom').value,e=$('#dTo').value;
-  const R=[['Agensi','Saldo Awal Agensi','Top Up Agensi','Dialokasi ke Akun','Saldo Akhir Agensi','Saldo Awal Akun','Spend + PPN','Sisa Saldo Akun','Titipan di Agensi','Hutang ke Agensi']];
-  const A=[['Agensi','Akun Iklan','Saldo Awal','Top Up Periode','Spend + PPN Periode','Sisa Saldo','Status']];
-  const T=Array(9).fill(0);
-  ag.forEach(g=>{const s=agStat(g),hu=autoHut(g),ti=titipAg(g),v=[s.awalAg,s.depP,s.topAkP,s.saldo,s.awalAk,s.spdP,s.sisaAk,ti,hu];
+  const R=[['Agensi','Saldo Awal Agensi','Top Up Agensi','Dialokasi ke Akun','Saldo Akhir Agensi','Saldo Awal Akun','Spend Non-PPN','Spend + PPN (info)','Sisa Saldo Akun','Titipan di Agensi','Hutang ke Agensi']];
+  const A=[['Agensi','Akun Iklan','Saldo Awal','Top Up Periode','Spend Non-PPN Periode','Spend + PPN Periode (info)','Sisa Saldo','Status']];
+  const T=Array(10).fill(0);
+  ag.forEach(g=>{const s=agStat(g),hu=autoHut(g),ti=titipAg(g),v=[s.awalAg,s.depP,s.topAkP,s.saldo,s.awalAk,s.spdN,s.spdP,s.sisaAk,ti,hu];
     v.forEach((x,i)=>T[i]+=x);R.push([g,...v]);
-    s.aks.forEach(a=>{const k=akStat(a);A.push([g,a.nama,k.awal,k.topP,k.spdP,k.sisa,k.sisa<=0?'Habis':k.sisa<minS()?'Menipis':'Aman'])})});
+    s.aks.forEach(a=>{const k=akStat(a);A.push([g,a.nama,k.awal,k.topP,k.spdN,k.spdP,k.sisa,k.sisa<=0?'Habis':k.sisa<minS()?'Menipis':'Aman'])})});
   R.push(['TOTAL',...T]);
   const H=[['Laporan Saldo Iklan'],['Periode',cutT(addDay(f,-1))+' '+addDay(f,-1)+' s/d '+cutT(e)+' '+e],['Agensi',only||'Semua agensi']];
   const wb=XLSX.utils.book_new(),w1=XLSX.utils.aoa_to_sheet([...H,[],...R]),w2=XLSX.utils.aoa_to_sheet(A);
-  w1['!cols']=[{wch:22},...Array(9).fill({wch:20})];w2['!cols']=[{wch:22},{wch:28},{wch:18},{wch:18},{wch:20},{wch:18},{wch:12}];
+  w1['!cols']=[{wch:22},...Array(10).fill({wch:20})];w2['!cols']=[{wch:22},{wch:28},{wch:18},{wch:18},{wch:22},{wch:24},{wch:18},{wch:12}];
   XLSX.utils.book_append_sheet(wb,w1,'Ringkasan Agensi');XLSX.utils.book_append_sheet(wb,w2,'Rincian Akun');
   XLSX.writeFile(wb,'Laporan_Saldo_Iklan_'+f+'_sd_'+e+'.xlsx');toast('File Excel diunduh');
 }
