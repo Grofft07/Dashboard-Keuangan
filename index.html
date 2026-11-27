@@ -488,7 +488,7 @@ details.addbox>.card,details.addbox>.note{margin-top:10px}
 
   <div class="page on" id="p-overview">
     <div class="phead"><h1>Overview</h1><div class="note">Ringkasan top up &amp; sisa saldo iklan — top up/spend mengikuti periode, saldo selalu kumulatif</div></div>
-    <div class="qa"><button type="button" class="qa-btn" data-qa="ta"><i>＋</i>Top Up Agensi</button><button type="button" class="qa-btn" data-qa="tp"><i>💰</i>Top Up ke Akun</button><button type="button" class="qa-btn" data-qa="sp"><i>🧾</i>Input Spend Harian</button></div>
+    <div class="qa"><button type="button" class="qa-btn" data-qa="ta"><i>＋</i>Top Up Agensi</button><button type="button" class="qa-btn" data-qa="tp"><i>💰</i>Top Up ke Akun</button><button type="button" class="qa-btn" data-qa="sp"><i>🧾</i>Input Spend Harian</button><button type="button" class="qa-btn" data-pindah="1"><i>🔁</i>Pindah Saldo</button></div>
     <h2>Ringkasan</h2><div id="kpis"></div>
     <div class="ovrow"><div><h2>Top Up vs Spend per Agensi</h2><div class="card"><div class="chartbox"><canvas id="ch"></canvas></div></div></div><div><h2>Status Akun Iklan</h2><div class="card" id="ovStat"></div></div></div>
     <h2>Saldo per Agensi</h2>
@@ -530,7 +530,7 @@ details.addbox>.card,details.addbox>.note{margin-top:10px}
 
   <div class="page" id="p-akun">
     <div class="phead"><h1>Akun Iklan &amp; Sisa Saldo</h1><div class="note">Top up saldo ke akun iklan, catat spend, dan pantau sisa saldo</div></div>
-    <div class="ptabs"><button class="ptab" data-akmode="sum">📊 Ringkasan Saldo</button><button class="ptab" data-akmode="in">✏️ Input Harian</button><button class="ptab" data-akmode="his">📜 Riwayat</button></div>
+    <div class="ptabs"><button class="ptab" data-akmode="sum">📊 Ringkasan Saldo</button><button class="ptab" data-akmode="in">✏️ Input Harian</button><button class="ptab" data-akmode="his">📜 Riwayat</button><button class="ptab" data-pindah="1" title="Pindahkan sisa saldo antar akun">🔁 Pindah Saldo</button></div>
     <div class="akpane" id="akp-sum">
     <h2>Sisa Saldo per Akun</h2><div class="stabs" id="akTabs"></div>
     <details class="addbox"><summary>＋ Tambah akun iklan</summary><div class="card form fgrid compact"><label>Nama akun<input id="akNew" placeholder="mis. Akun Brand A 01"></label><label>Milik agensi<select id="akAg"></select></label><div class="fsave"><button class="btn" id="akAdd">+ Tambah Akun</button></div></div></details>
@@ -556,9 +556,10 @@ details.addbox>.card,details.addbox>.note{margin-top:10px}
     </div>
     <div class="akpane" id="akp-his">
       <h2>Riwayat Transaksi</h2>
-      <div class="hbar"><div class="hseg" id="hisSeg"><button class="on" data-his="tk">Top Up ke Akun <span id="nHtk"></span></button><button data-his="sp">Spend <span id="nHsp"></span></button></div><div class="msum" id="hisSum" style="margin:0"></div></div>
+      <div class="hbar"><div class="hseg" id="hisSeg"><button class="on" data-his="tk">Top Up ke Akun <span id="nHtk"></span></button><button data-his="sp">Spend <span id="nHsp"></span></button><button data-his="pn">Pindah Saldo <span id="nHpn"></span></button></div><div class="msum" id="hisSum" style="margin:0"></div></div>
       <div class="hpane on" id="his-tk"><div class="ts"><table><thead><tr><th>Tanggal</th><th>Akun</th><th class="r">Nominal</th><th>Catatan</th><th></th></tr></thead><tbody id="tTk"></tbody></table></div></div>
       <div class="hpane" id="his-sp"><div class="ts"><table><thead><tr><th>Tanggal</th><th>Akun</th><th class="r">① 24 jam kemarin</th><th class="r">② Kemarin s/d cut-off</th><th class="r">③ Hari ini s/d cut-off</th><th class="r">Spend periode</th><th class="r">PPN</th><th class="r">Spend + PPN</th><th></th></tr></thead><tbody id="tSp"></tbody></table></div></div>
+      <div class="hpane" id="his-pn"><div class="ts"><table><thead><tr><th>Tanggal</th><th>Dari akun</th><th>Ke akun</th><th class="r">Nominal</th><th>Catatan</th><th></th></tr></thead><tbody id="tPn"></tbody></table></div></div>
     </div>
   </div>
 
@@ -636,7 +637,7 @@ details.addbox>.card,details.addbox>.note{margin-top:10px}
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const K='saldoIklanV1';
-let D=JSON.parse(localStorage.getItem(K)||'null')||{agensi:[],akun:[],tpagensi:[],tpakun:[],spend:[],saldoawal:[]};D.saldoawal=D.saldoawal||[];delete D.pelunasan;
+let D=JSON.parse(localStorage.getItem(K)||'null')||{agensi:[],akun:[],tpagensi:[],tpakun:[],spend:[],saldoawal:[],pindah:[]};D.saldoawal=D.saldoawal||[];D.pindah=D.pindah||[];delete D.pelunasan;
 let S=JSON.parse(localStorage.getItem(K+'s')||'{}');
 const rp=n=>'Rp '+Math.round(n||0).toLocaleString('id-ID');
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -666,20 +667,21 @@ const inP=t=>t>=$('#dFrom').value&&t<=$('#dTo').value;
 const addDay=(d,n)=>{const x=new Date(d+'T00:00:00');x.setDate(x.getDate()+n);return iso(x)};
 const rng=(t,a,b)=>t>=a&&t<b;
 const ed=x=>(x.jam&&x.jam>cutT(x.tanggal))?addDay(x.tanggal,1):x.tanggal; /* top up setelah cut-off masuk periode berikutnya */
+const pinSum=(f,names,a,b)=>sum(D.pindah.filter(x=>names.some(n=>same(n,x[f]))&&rng(ed(x),a,b)),'nominal'); /* pindah saldo antar akun: f='dari' (keluar) / 'ke' (masuk) */
 function flow(kind,name,a,b){
-  if(kind==='akun')return sum(D.tpakun.filter(x=>same(x.akun,name)&&rng(ed(x),a,b)),'nominal')-sumSpN(D.spend.filter(x=>same(x.akun,name)&&rng(x.tanggal,a,b))); /* sisa saldo pakai spend NON-PPN (PPN tidak dipotong dobel) */
+  if(kind==='akun')return sum(D.tpakun.filter(x=>same(x.akun,name)&&rng(ed(x),a,b)),'nominal')-sumSpN(D.spend.filter(x=>same(x.akun,name)&&rng(x.tanggal,a,b)))+pinSum('ke',[name],a,b)-pinSum('dari',[name],a,b); /* sisa saldo pakai spend NON-PPN (PPN tidak dipotong dobel) */
   const aks=D.akun.filter(k=>same(k.agensi,name)).map(k=>k.nama);
-  return sum(D.tpagensi.filter(x=>same(x.agensi,name)&&rng(ed(x),a,b)),'nominal')-sum(D.tpakun.filter(x=>aks.some(n=>same(n,x.akun))&&rng(ed(x),a,b)),'nominal');
+  return sum(D.tpagensi.filter(x=>same(x.agensi,name)&&rng(ed(x),a,b)),'nominal')-sum(D.tpakun.filter(x=>aks.some(n=>same(n,x.akun))&&rng(ed(x),a,b)),'nominal')+pinSum('dari',aks,a,b)-pinSum('ke',aks,a,b); /* pindah antar akun satu agensi saling meniadakan; beda agensi: agensi asal +, agensi tujuan - */
 }
 /* saldo di AWAL tanggal dt = patokan terakhir (<= dt) + transaksi sejak patokan itu */
 function anchor(kind,name,dt){return D.saldoawal.filter(x=>x.jenis===kind&&same(x.nama,name)&&x.bulan.slice(0,10)<=dt).sort((a,b)=>b.bulan.localeCompare(a.bulan))[0]}
 function balAt(kind,name,dt){const an=anchor(kind,name,dt);return (an?+an.nominal||0:0)+flow(kind,name,an?an.bulan.slice(0,10):'0000-00-00',dt)}
 function akStat(a){const f=$('#dFrom').value,e=addDay($('#dTo').value,1);
   return {awal:balAt('akun',a.nama,f),sisa:balAt('akun',a.nama,e),
-    topP:sum(D.tpakun.filter(x=>same(x.akun,a.nama)&&inP(ed(x))),'nominal'),spdP:sumSp(D.spend.filter(x=>same(x.akun,a.nama)&&inP(x.tanggal))),spdN:sumSpN(D.spend.filter(x=>same(x.akun,a.nama)&&inP(x.tanggal)))}}
+    topP:sum(D.tpakun.filter(x=>same(x.akun,a.nama)&&inP(ed(x))),'nominal'),pinP:sum(D.pindah.filter(x=>same(x.ke,a.nama)&&inP(ed(x))),'nominal')-sum(D.pindah.filter(x=>same(x.dari,a.nama)&&inP(ed(x))),'nominal'),spdP:sumSp(D.spend.filter(x=>same(x.akun,a.nama)&&inP(x.tanggal))),spdN:sumSpN(D.spend.filter(x=>same(x.akun,a.nama)&&inP(x.tanggal)))}}
 function agStat(g){const f=$('#dFrom').value,e=addDay($('#dTo').value,1),aks=D.akun.filter(a=>same(a.agensi,g)),st=aks.map(akStat);
   return {aks,depP:sum(D.tpagensi.filter(x=>same(x.agensi,g)&&inP(ed(x))),'nominal'),awalAg:balAt('agensi',g,f),saldo:balAt('agensi',g,e),
-    topAkP:st.reduce((s,x)=>s+x.topP,0),spdP:st.reduce((s,x)=>s+x.spdP,0),spdN:st.reduce((s,x)=>s+x.spdN,0),awalAk:st.reduce((s,x)=>s+x.awal,0),sisaAk:st.reduce((s,x)=>s+x.sisa,0)}}
+    topAkP:st.reduce((s,x)=>s+x.topP+x.pinP,0),spdP:st.reduce((s,x)=>s+x.spdP,0),spdN:st.reduce((s,x)=>s+x.spdN,0),awalAk:st.reduce((s,x)=>s+x.awal,0),sisaAk:st.reduce((s,x)=>s+x.sisa,0)}}
 const agNames=()=>D.agensi.filter(g=>g.aktif!=='tidak').map(g=>g.nama);
 
 /* ---------- sync ---------- */
@@ -716,7 +718,7 @@ function flush(){
     if(Q.length){clearTimeout(RT);RT=setTimeout(flush,failed?15000:80)}else LASTERR='';
     qStatus()})();
   return FL}
-const keyEq={agensi:(a,b)=>same(a.nama,b.nama),akun:(a,b)=>same(a.nama,b.nama),tpagensi:(a,b)=>a.id===b.id,tpakun:(a,b)=>a.id===b.id,
+const keyEq={agensi:(a,b)=>same(a.nama,b.nama),akun:(a,b)=>same(a.nama,b.nama),tpagensi:(a,b)=>a.id===b.id,tpakun:(a,b)=>a.id===b.id,pindah:(a,b)=>a.id===b.id,
   spend:(a,b)=>a.tanggal===b.tanggal&&same(a.akun,b.akun),saldoawal:(a,b)=>String(a.bulan).slice(0,10)===String(b.bulan).slice(0,10)&&a.jenis===b.jenis&&same(a.nama,b.nama)};
 function applyLocal(type,row){const eq=keyEq[type];if(!eq||!Array.isArray(D[type]))return;D[type]=D[type].filter(x=>!eq(x,row));if(!row.hapus)D[type].push({...row})}
 function syncToast(rs,n){const bad=rs.filter(x=>x==='err').length;
@@ -728,7 +730,7 @@ async function pull(quiet){
     const t=(await (await fetch(S.url+'?action=read',{cache:'no-store'})).text()).trim();
     if(t[0]==='<')throw new Error('Google membalas HTML — cek deployment: "Who has access" harus Anyone');
     const j=JSON.parse(t);if(j.error)throw new Error(j.error);
-    ['agensi','akun','tpagensi','tpakun','spend','saldoawal'].forEach(k=>{if(Array.isArray(j[k]))D[k]=j[k]});
+    ['agensi','akun','tpagensi','tpakun','spend','saldoawal','pindah'].forEach(k=>{if(Array.isArray(j[k]))D[k]=j[k]});
     Q.forEach(q=>applyLocal(q.type,q.row)); /* data yang belum terkirim jangan tertimpa data spreadsheet */
     save();renderAll();renderGrid();qStatus();m.textContent='✅ Data ditarik '+new Date().toLocaleTimeString('id-ID')+(Q.length?' · ⚠️ '+Q.length+' data lokal belum terkirim':'');
   }catch(e){setSt('err','Gagal tarik');m.textContent='⚠️ '+e.message}
@@ -813,7 +815,7 @@ function renderAkCards(){
   const shown=akTab==='__all'?rows:rows.filter(r=>same(r.a.agensi,akTab));
   $('#akSum').textContent=shown.length+' akun · total sisa saldo '+rp(shown.reduce((t,r)=>t+r.s.sisa,0));
   $('#akCards').innerHTML=shown.map(({a,s})=>{const lv=lvOf(s);
-    return `<div class="ac" data-lv="${lv[0]}"><div class="h"><span>${esc(a.nama)}</span><span class="tag ${lv[0]}">${lv[1]}</span></div><div class="row"><span>Agensi</span><b>${esc(a.agensi)}</b></div><div class="row"><span>Saldo awal periode</span><b>${rp(s.awal)}</b></div><div class="row"><span>+ Top up periode</span><b>${rp(s.topP)}</b></div><div class="row"><span>− Spend (non-PPN) periode</span><b>${rp(s.spdN)}</b></div><div class="row"><span>Sisa saldo</span><b style="color:var(--${lv[0]==='ok'?'green':lv[0]==='warn'?'yellow':'red'})">${rp(s.sisa)}</b></div><div style="margin-top:8px"><a href="#" class="note" data-delak="${esc(a.nama)}">Hapus akun</a></div></div>`}).join('')||'<div class="note">'+(D.akun.length?'Tidak ada akun di agensi ini.':'Belum ada akun iklan.')+'</div>';
+    return `<div class="ac" data-lv="${lv[0]}"><div class="h"><span>${esc(a.nama)}</span><span class="tag ${lv[0]}">${lv[1]}</span></div><div class="row"><span>Agensi</span><b>${esc(a.agensi)}</b></div><div class="row"><span>Saldo awal periode</span><b>${rp(s.awal)}</b></div><div class="row"><span>+ Top up periode</span><b>${rp(s.topP)}</b></div>${s.pinP?`<div class="row"><span>± Pindah saldo periode</span><b>${rp(s.pinP)}</b></div>`:''}<div class="row"><span>− Spend (non-PPN) periode</span><b>${rp(s.spdN)}</b></div><div class="row"><span>Sisa saldo</span><b style="color:var(--${lv[0]==='ok'?'green':lv[0]==='warn'?'yellow':'red'})">${rp(s.sisa)}</b></div><div style="margin-top:8px"><a href="#" class="note" data-pindah="${esc(a.nama)}">🔁 Pindah saldo</a> &nbsp;·&nbsp; <a href="#" class="note" data-delak="${esc(a.nama)}">Hapus akun</a></div></div>`}).join('')||'<div class="note">'+(D.akun.length?'Tidak ada akun di agensi ini.':'Belum ada akun iklan.')+'</div>';
 }
 const PG={};
 function pager(id,rows,empty){
@@ -866,9 +868,11 @@ function buildReport(){
     if(det)s.aks.forEach(a=>{const k=akStat(a);t+='   – '+a.nama+': awal '+rp(k.awal)+' → sisa '+rp(k.sisa)+(k.sisa<=0?' ❌':k.sisa<minS()?' ⚠️ menipis':'')+'\n'})});
   t+='\n*TOTAL*\n• Saldo awal agensi: '+rp(T.awal)+'\n• Top up agensi: '+rp(T.dep)+'\n• Saldo akhir agensi: '+rp(T.saldo)+'\n• Saldo awal akun: '+rp(T.awalAk)+'\n• Spend non-PPN: '+rp(T.spn)+'\n• Spend + PPN (info): '+rp(T.spd)+'\n• Sisa saldo akun: '+rp(T.sisa);
   const tT=ag.reduce((s,g)=>s+titipAg(g),0),hT=ag.reduce((s,g)=>s+autoHut(g),0);if(tT)t+='\n• Titipan di agensi: '+rp(tT);if(hT)t+='\n• Hutang ke agensi: '+rp(hT);
+  {const pn=D.pindah.filter(x=>inP(x.tanggal)&&[x.dari,x.ke].some(n=>{const a=D.akun.find(k=>same(k.nama,n));return a&&ag.some(g=>same(g,a.agensi))}));if(pn.length)t+='\n\n🔁 *Pindah saldo antar akun*\n'+pn.map(x=>'• '+x.tanggal+' '+x.dari+' → '+x.ke+': '+rp(x.nominal)+(x.catatan?' ('+x.catatan+')':'')).join('\n')}
   {const e=$('#dTo').value,ct=cutT(e),agSet=new Set(ag.map(x=>x.toLowerCase()));
     const late=[...D.tpagensi.filter(x=>x.tanggal===e&&x.jam>ct&&agSet.has(String(x.agensi).toLowerCase())).map(x=>({j:x.jam,n:x.agensi+' (top up agensi)',v:+x.nominal||0})),
-      ...D.tpakun.filter(x=>{const a=D.akun.find(k=>same(k.nama,x.akun));return x.tanggal===e&&x.jam>ct&&a&&agSet.has(String(a.agensi).toLowerCase())}).map(x=>({j:x.jam,n:x.akun+' (top up akun)',v:+x.nominal||0}))].sort((a,b)=>a.j.localeCompare(b.j));
+      ...D.tpakun.filter(x=>{const a=D.akun.find(k=>same(k.nama,x.akun));return x.tanggal===e&&x.jam>ct&&a&&agSet.has(String(a.agensi).toLowerCase())}).map(x=>({j:x.jam,n:x.akun+' (top up akun)',v:+x.nominal||0})),
+      ...D.pindah.filter(x=>x.tanggal===e&&x.jam>ct&&[x.dari,x.ke].some(n=>{const a=D.akun.find(k=>same(k.nama,n));return a&&agSet.has(String(a.agensi).toLowerCase())})).map(x=>({j:x.jam,n:x.dari+' → '+x.ke+' (pindah saldo)',v:+x.nominal||0}))].sort((a,b)=>a.j.localeCompare(b.j));
     if(late.length)t+='\n\n⏰ *Masuk setelah cut-off '+ct+'* (dihitung ke periode berikutnya)\n'+late.map(x=>'• '+x.j+' '+x.n+': '+rp(x.v)).join('\n')}
   $('#lpTxt').value=t;
 }
@@ -914,16 +918,17 @@ function exportXls(){
   if(typeof XLSX==='undefined')return toast('Library Excel belum termuat, cek koneksi internet');
   const only=$('#lpAg').value,ag=agNames().filter(g=>!only||g===only),f=$('#dFrom').value,e=$('#dTo').value;
   const R=[['Agensi','Saldo Awal Agensi','Top Up Agensi','Dialokasi ke Akun','Saldo Akhir Agensi','Saldo Awal Akun','Spend Non-PPN','Spend + PPN (info)','Sisa Saldo Akun','Titipan di Agensi','Hutang ke Agensi']];
-  const A=[['Agensi','Akun Iklan','Saldo Awal','Top Up Periode','Spend Non-PPN Periode','Spend + PPN Periode (info)','Sisa Saldo','Status']];
+  const A=[['Agensi','Akun Iklan','Saldo Awal','Top Up Periode','Pindah Saldo Periode','Spend Non-PPN Periode','Spend + PPN Periode (info)','Sisa Saldo','Status']];
   const T=Array(10).fill(0);
   ag.forEach(g=>{const s=agStat(g),hu=autoHut(g),ti=titipAg(g),v=[s.awalAg,s.depP,s.topAkP,s.saldo,s.awalAk,s.spdN,s.spdP,s.sisaAk,ti,hu];
     v.forEach((x,i)=>T[i]+=x);R.push([g,...v]);
-    s.aks.forEach(a=>{const k=akStat(a);A.push([g,a.nama,k.awal,k.topP,k.spdN,k.spdP,k.sisa,k.sisa<=0?'Habis':k.sisa<minS()?'Menipis':'Aman'])})});
+    s.aks.forEach(a=>{const k=akStat(a);A.push([g,a.nama,k.awal,k.topP,k.pinP,k.spdN,k.spdP,k.sisa,k.sisa<=0?'Habis':k.sisa<minS()?'Menipis':'Aman'])})});
   R.push(['TOTAL',...T]);
   const H=[['Laporan Saldo Iklan'],['Periode',cutT(addDay(f,-1))+' '+addDay(f,-1)+' s/d '+cutT(e)+' '+e],['Agensi',only||'Semua agensi']];
   const wb=XLSX.utils.book_new(),w1=XLSX.utils.aoa_to_sheet([...H,[],...R]),w2=XLSX.utils.aoa_to_sheet(A);
-  w1['!cols']=[{wch:22},...Array(10).fill({wch:20})];w2['!cols']=[{wch:22},{wch:28},{wch:18},{wch:18},{wch:22},{wch:24},{wch:18},{wch:12}];
+  w1['!cols']=[{wch:22},...Array(10).fill({wch:20})];w2['!cols']=[{wch:22},{wch:28},{wch:18},{wch:18},{wch:20},{wch:22},{wch:24},{wch:18},{wch:12}];
   XLSX.utils.book_append_sheet(wb,w1,'Ringkasan Agensi');XLSX.utils.book_append_sheet(wb,w2,'Rincian Akun');
+  {const P=[['Tanggal','Jam','Dari Akun','Ke Akun','Nominal','Catatan'],...D.pindah.filter(x=>inP(x.tanggal)).sort((a,b)=>a.tanggal.localeCompare(b.tanggal)).map(x=>[x.tanggal,x.jam||'',x.dari,x.ke,+x.nominal||0,x.catatan||''])];if(P.length>1){const w3=XLSX.utils.aoa_to_sheet(P);w3['!cols']=[{wch:12},{wch:8},{wch:26},{wch:26},{wch:16},{wch:30}];XLSX.utils.book_append_sheet(wb,w3,'Pindah Saldo')}}
   XLSX.writeFile(wb,'Laporan_Saldo_Iklan_'+f+'_sd_'+e+'.xlsx');toast('File Excel diunduh');
 }
 $('#lpXls').onclick=exportXls;
@@ -1011,7 +1016,7 @@ document.addEventListener('focusout',e=>{const t=e.target;if(t.matches&&t.matche
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=e.target;
   if(t.classList&&t.classList.contains('gi')){e.preventDefault();const all=[...t.closest('tbody').querySelectorAll('.gi')].filter(i=>i.closest('tr').style.display!=='none'&&!i.closest('tr').classList.contains('fh')&&!(i.dataset.auto&&i!==t)),n=all[all.indexOf(t)+1];(n||(t.closest('.ts').nextElementSibling||t.closest('.page')).querySelector('[data-gsave]')).focus();return}
   const f=t.closest&&t.closest('.card.form');if(f&&t.tagName==='INPUT'){const b=f.querySelector('.btn:not(.sec)');if(b){e.preventDefault();b.click()}}});
-const APPS_SCRIPT_CODE="// ============================================================\n// APPS SCRIPT — DASHBOARD SALDO IKLAN\n// Extensions > Apps Script > tempel > Deploy > New deployment > Web app\n// Execute as: Me | Who has access: Anyone -> salin URL /exec ke dashboard (menu Integrasi)\n// Sheet dibuat OTOMATIS kalau belum ada (tidak perlu bikin manual).\n// v2.10: kirim data BATCH (banyak baris sekali jalan) supaya cepat & tidak ada baris yang gagal karena antre.\n// Agensi & Akun digabung di 1 sheet 'Master'. Data dari sheet lama 'Agensi'/'Akun'\n// disalin otomatis ke Master saat Master masih kosong (setelah itu sheet lama boleh dihapus).\n// ============================================================\nvar CFG = {\n  master:   {s:'Master',      h:['jenis','nama','agensi','ppn','aktif'],          k:['jenis','nama']},\n  tpagensi: {s:'TopUpAgensi', h:['id','tanggal','agensi','nominal','catatan','jam'], k:['id']},\n  tpakun:   {s:'TopUpAkun',   h:['id','tanggal','akun','nominal','catatan','jam'],        k:['id']},\n  spend:    {s:'SpendAkun',   h:['tanggal','akun','spend','ppn','spendppn','kemarin','hari','h24','sdcut'],      k:['tanggal','akun']},\n  saldoawal:{s:'SaldoAwal',   h:['bulan','jenis','nama','nominal'],                 k:['bulan','jenis','nama']}\n};\n\nfunction out(o){ return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }\nfunction norm(v){ return fmtCell(v).toLowerCase(); }\nfunction fmtCell(v){\n  if(Object.prototype.toString.call(v)==='[object Date]' && v.getFullYear()<1900)\n    return Utilities.formatDate(v, SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(), 'HH:mm');\n  if(Object.prototype.toString.call(v)==='[object Date]')\n    return Utilities.formatDate(v, SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(), 'yyyy-MM-dd');\n  return String(v).trim();\n}\nfunction ensure(ss, c){\n  var sh = ss.getSheetByName(c.s);\n  if(!sh){ sh = ss.insertSheet(c.s); sh.appendRow(c.h); sh.setFrozenRows(1); return sh; }\n  // sheet lama: tambahkan kolom header yang belum ada (mis. ppn, spendppn)\n  var hd = sh.getRange(1,1,1,Math.max(1,sh.getLastColumn())).getValues()[0].map(function(x){return String(x).toLowerCase().trim();});\n  c.h.forEach(function(col){ if(hd.indexOf(col) < 0){ sh.getRange(1, hd.length+1).setValue(col); hd.push(col); } });\n  var jc = hd.indexOf('jam'); if(jc >= 0) sh.getRange(1, jc+1, sh.getMaxRows(), 1).setNumberFormat('@');\n  return sh;\n}\nvar MASTER_TYPES = {agensi:1, akun:1};\nfunction migrate(ss, master){\n  if(master.getLastRow() > 1) return;\n  [{n:'Agensi', j:'agensi'}, {n:'Akun', j:'akun'}].forEach(function(o){\n    var sh = ss.getSheetByName(o.n);\n    if(!sh || sh.getLastRow() < 2) return;\n    toObjects(sh).forEach(function(r){\n      if(!r.nama) return;\n      master.appendRow([o.j, r.nama, o.j==='akun' ? (r.agensi||'') : '', o.j==='agensi' ? (r.ppn||0) : '', r.aktif||'']);\n    });\n  });\n}\nfunction toObjects(sh){\n  var rows = sh.getDataRange().getValues(), hd = rows[0].map(function(h){return String(h).toLowerCase().trim();}), res = [];\n  for(var i=1;i<rows.length;i++){ var o={}; hd.forEach(function(h,j){ o[h]=fmtCell(rows[i][j]); }); res.push(o); }\n  return res;\n}\n\nfunction doGet(e){\n  var lock = LockService.getScriptLock(), got = false;\n  try{\n    got = lock.tryLock(15000);\n    var ss = SpreadsheetApp.getActiveSpreadsheet(), res = {};\n    Object.keys(CFG).forEach(function(t){\n      var sh = ensure(ss, CFG[t]);\n      if(t==='master') migrate(ss, sh);\n      res[t] = toObjects(sh);\n    });\n    var m = res.master; delete res.master;\n    res.agensi = m.filter(function(o){return o.jenis==='agensi';}).map(function(o){return {nama:o.nama, aktif:o.aktif, ppn:o.ppn};});\n    res.akun   = m.filter(function(o){return o.jenis==='akun';}).map(function(o){return {nama:o.nama, agensi:o.agensi, aktif:o.aktif};});\n    return out(res);\n  }catch(err){\n    return out({error:'doGet gagal: '+(err&&err.message?err.message:err)});\n  }finally{ if(got) lock.releaseLock(); }\n}\n\nfunction applyBatch(items){\n  var ss = SpreadsheetApp.getActiveSpreadsheet(), by = {}, order = [];\n  items.forEach(function(it){\n    var t = it.type, d = it.row || {};\n    if(MASTER_TYPES[t]){ d.jenis = t; t = 'master'; }\n    if(!CFG[t]) throw new Error('type tidak dikenal: '+it.type);\n    if(!by[t]){ by[t] = []; order.push(t); }\n    by[t].push(d);\n  });\n  order.forEach(function(t){\n    var c = CFG[t], sh = ensure(ss, c);\n    if(t==='master') migrate(ss, sh);\n    var data = sh.getDataRange().getValues();\n    var hdr = data[0].map(function(x){return String(x).toLowerCase().trim();});\n    var kidx = c.k.map(function(k){ return hdr.indexOf(k); });\n    var pos = {}, i;\n    for(i=1;i<data.length;i++){\n      var key = kidx.map(function(ci){ return norm(data[i][ci]); }).join('\\u0001');\n      if(!(key in pos)) pos[key] = i+1;\n    }\n    var app = [], appPos = {}, del = [];\n    by[t].forEach(function(d){\n      var key = c.k.map(function(k){ return String(d[k]==null?'':d[k]).trim().toLowerCase(); }).join('\\u0001');\n      var vals = hdr.map(function(h){ return d[h]==null ? '' : d[h]; });\n      if(d.hapus){\n        if(key in appPos){ app[appPos[key]] = null; delete appPos[key]; }\n        if(key in pos){ del.push(pos[key]); delete pos[key]; }\n        return;\n      }\n      if(key in appPos){ app[appPos[key]] = vals; }\n      else if(key in pos){ sh.getRange(pos[key],1,1,vals.length).setValues([vals]); }\n      else { appPos[key] = app.length; app.push(vals); }\n    });\n    app = app.filter(function(r){ return r; });\n    if(app.length) sh.getRange(sh.getLastRow()+1,1,app.length,hdr.length).setValues(app);\n    del.sort(function(a,b){return b-a;}).forEach(function(r){ sh.deleteRow(r); });\n  });\n}\n\nfunction doPost(e){\n  var lock = LockService.getScriptLock();\n  try{ lock.waitLock(30000); }catch(x){ return out({status:'error', message:'Server sibuk, coba lagi.'}); }\n  try{\n    var d = JSON.parse(e.postData.contents), type = d.type;\n    if(type==='batch'){ applyBatch(d.items||[]); return out({status:'ok', n:(d.items||[]).length, v:2}); }\n    if(MASTER_TYPES[type]){ d.jenis = type; type = 'master'; }\n    var c = CFG[type];\n    if(!c) return out({status:'error', message:'type tidak dikenal: '+d.type});\n    var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ensure(ss, c);\n    if(type==='master') migrate(ss, sh);\n    var rows = sh.getDataRange().getValues();\n    var idx = c.k.map(function(k){ return c.h.indexOf(k); }); // kunci selalu di kolom awal\n    var hdr = sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(function(x){return String(x).toLowerCase().trim();});\n    var vals = hdr.map(function(h){ return d[h]==null ? '' : d[h]; });\n    for(var i=1;i<rows.length;i++){\n      var same = idx.every(function(ci, n){ return norm(rows[i][ci]) === String(d[c.k[n]]==null?'':d[c.k[n]]).trim().toLowerCase(); });\n      if(same){\n        if(d.hapus) sh.deleteRow(i+1); else sh.getRange(i+1,1,1,vals.length).setValues([vals]);\n        return out({status:'ok'});\n      }\n    }\n    if(!d.hapus) sh.appendRow(vals);\n    return out({status:'ok'});\n  }catch(err){\n    return out({status:'error', message:String(err&&err.message?err.message:err)});\n  }finally{ lock.releaseLock(); }\n}\n\n// STRUKTUR SHEET (otomatis):\n// Master      : jenis | nama | agensi | ppn | aktif       (jenis = agensi / akun)\n//               baris agensi: isi nama + ppn (%, beda tiap agensi)\n//               baris akun  : isi nama + agensi (pemilik); ppn kosong\n//               aktif = 'tidak' untuk menyembunyikan\n// TopUpAgensi : id | tanggal | agensi | nominal | catatan  (setoran saldo ke agensi)\n// TopUpAkun   : id | tanggal | akun | nominal | catatan    (saldo dialokasikan ke akun iklan)\n// SpendAkun   : tanggal | akun | spend | ppn | spendppn | kemarin | hari | h24 | sdcut  (upsert per tanggal+akun)\n//               h24 = spend 24 jam kemarin | sdcut = spend kemarin s/d cut-off | kemarin = h24-sdcut | hari = spend hari ini s/d cut-off | spend = kemarin+hari\n// SaldoAwal   : bulan (yyyy-MM-01) | jenis (agensi/akun) | nama | nominal   (patokan saldo awal per bulan)\n// Hutang ke agensi TIDAK disimpan: dihitung otomatis dari saldo agensi (top up agensi - top up akun) yang minus.\n// Sisa saldo akun = total TopUpAkun - total SpendAkun | Saldo agensi = TopUpAgensi - TopUpAkun milik agensi itu\n";
+const APPS_SCRIPT_CODE="// ============================================================\n// APPS SCRIPT — DASHBOARD SALDO IKLAN\n// Extensions > Apps Script > tempel > Deploy > New deployment > Web app\n// Execute as: Me | Who has access: Anyone -> salin URL /exec ke dashboard (menu Integrasi)\n// Sheet dibuat OTOMATIS kalau belum ada (tidak perlu bikin manual).\n// v2.10: kirim data BATCH (banyak baris sekali jalan) supaya cepat & tidak ada baris yang gagal karena antre.\n// Agensi & Akun digabung di 1 sheet 'Master'. Data dari sheet lama 'Agensi'/'Akun'\n// disalin otomatis ke Master saat Master masih kosong (setelah itu sheet lama boleh dihapus).\n// ============================================================\nvar CFG = {\n  master:   {s:'Master',      h:['jenis','nama','agensi','ppn','aktif'],          k:['jenis','nama']},\n  tpagensi: {s:'TopUpAgensi', h:['id','tanggal','agensi','nominal','catatan','jam'], k:['id']},\n  tpakun:   {s:'TopUpAkun',   h:['id','tanggal','akun','nominal','catatan','jam'],        k:['id']},\n  spend:    {s:'SpendAkun',   h:['tanggal','akun','spend','ppn','spendppn','kemarin','hari','h24','sdcut'],      k:['tanggal','akun']},\n  saldoawal:{s:'SaldoAwal',   h:['bulan','jenis','nama','nominal'],                 k:['bulan','jenis','nama']},\n  pindah:   {s:'PindahSaldo', h:['id','tanggal','dari','ke','nominal','catatan','jam'], k:['id']}\n};\n\nfunction out(o){ return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }\nfunction norm(v){ return fmtCell(v).toLowerCase(); }\nfunction fmtCell(v){\n  if(Object.prototype.toString.call(v)==='[object Date]' && v.getFullYear()<1900)\n    return Utilities.formatDate(v, SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(), 'HH:mm');\n  if(Object.prototype.toString.call(v)==='[object Date]')\n    return Utilities.formatDate(v, SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(), 'yyyy-MM-dd');\n  return String(v).trim();\n}\nfunction ensure(ss, c){\n  var sh = ss.getSheetByName(c.s);\n  if(!sh){ sh = ss.insertSheet(c.s); sh.appendRow(c.h); sh.setFrozenRows(1); return sh; }\n  // sheet lama: tambahkan kolom header yang belum ada (mis. ppn, spendppn)\n  var hd = sh.getRange(1,1,1,Math.max(1,sh.getLastColumn())).getValues()[0].map(function(x){return String(x).toLowerCase().trim();});\n  c.h.forEach(function(col){ if(hd.indexOf(col) < 0){ sh.getRange(1, hd.length+1).setValue(col); hd.push(col); } });\n  var jc = hd.indexOf('jam'); if(jc >= 0) sh.getRange(1, jc+1, sh.getMaxRows(), 1).setNumberFormat('@');\n  return sh;\n}\nvar MASTER_TYPES = {agensi:1, akun:1};\nfunction migrate(ss, master){\n  if(master.getLastRow() > 1) return;\n  [{n:'Agensi', j:'agensi'}, {n:'Akun', j:'akun'}].forEach(function(o){\n    var sh = ss.getSheetByName(o.n);\n    if(!sh || sh.getLastRow() < 2) return;\n    toObjects(sh).forEach(function(r){\n      if(!r.nama) return;\n      master.appendRow([o.j, r.nama, o.j==='akun' ? (r.agensi||'') : '', o.j==='agensi' ? (r.ppn||0) : '', r.aktif||'']);\n    });\n  });\n}\nfunction toObjects(sh){\n  var rows = sh.getDataRange().getValues(), hd = rows[0].map(function(h){return String(h).toLowerCase().trim();}), res = [];\n  for(var i=1;i<rows.length;i++){ var o={}; hd.forEach(function(h,j){ o[h]=fmtCell(rows[i][j]); }); res.push(o); }\n  return res;\n}\n\nfunction doGet(e){\n  var lock = LockService.getScriptLock(), got = false;\n  try{\n    got = lock.tryLock(15000);\n    var ss = SpreadsheetApp.getActiveSpreadsheet(), res = {};\n    Object.keys(CFG).forEach(function(t){\n      var sh = ensure(ss, CFG[t]);\n      if(t==='master') migrate(ss, sh);\n      res[t] = toObjects(sh);\n    });\n    var m = res.master; delete res.master;\n    res.agensi = m.filter(function(o){return o.jenis==='agensi';}).map(function(o){return {nama:o.nama, aktif:o.aktif, ppn:o.ppn};});\n    res.akun   = m.filter(function(o){return o.jenis==='akun';}).map(function(o){return {nama:o.nama, agensi:o.agensi, aktif:o.aktif};});\n    return out(res);\n  }catch(err){\n    return out({error:'doGet gagal: '+(err&&err.message?err.message:err)});\n  }finally{ if(got) lock.releaseLock(); }\n}\n\nfunction applyBatch(items){\n  var ss = SpreadsheetApp.getActiveSpreadsheet(), by = {}, order = [];\n  items.forEach(function(it){\n    var t = it.type, d = it.row || {};\n    if(MASTER_TYPES[t]){ d.jenis = t; t = 'master'; }\n    if(!CFG[t]) throw new Error('type tidak dikenal: '+it.type);\n    if(!by[t]){ by[t] = []; order.push(t); }\n    by[t].push(d);\n  });\n  order.forEach(function(t){\n    var c = CFG[t], sh = ensure(ss, c);\n    if(t==='master') migrate(ss, sh);\n    var data = sh.getDataRange().getValues();\n    var hdr = data[0].map(function(x){return String(x).toLowerCase().trim();});\n    var kidx = c.k.map(function(k){ return hdr.indexOf(k); });\n    var pos = {}, i;\n    for(i=1;i<data.length;i++){\n      var key = kidx.map(function(ci){ return norm(data[i][ci]); }).join('\\u0001');\n      if(!(key in pos)) pos[key] = i+1;\n    }\n    var app = [], appPos = {}, del = [];\n    by[t].forEach(function(d){\n      var key = c.k.map(function(k){ return String(d[k]==null?'':d[k]).trim().toLowerCase(); }).join('\\u0001');\n      var vals = hdr.map(function(h){ return d[h]==null ? '' : d[h]; });\n      if(d.hapus){\n        if(key in appPos){ app[appPos[key]] = null; delete appPos[key]; }\n        if(key in pos){ del.push(pos[key]); delete pos[key]; }\n        return;\n      }\n      if(key in appPos){ app[appPos[key]] = vals; }\n      else if(key in pos){ sh.getRange(pos[key],1,1,vals.length).setValues([vals]); }\n      else { appPos[key] = app.length; app.push(vals); }\n    });\n    app = app.filter(function(r){ return r; });\n    if(app.length) sh.getRange(sh.getLastRow()+1,1,app.length,hdr.length).setValues(app);\n    del.sort(function(a,b){return b-a;}).forEach(function(r){ sh.deleteRow(r); });\n  });\n}\n\nfunction doPost(e){\n  var lock = LockService.getScriptLock();\n  try{ lock.waitLock(30000); }catch(x){ return out({status:'error', message:'Server sibuk, coba lagi.'}); }\n  try{\n    var d = JSON.parse(e.postData.contents), type = d.type;\n    if(type==='batch'){ applyBatch(d.items||[]); return out({status:'ok', n:(d.items||[]).length, v:2}); }\n    if(MASTER_TYPES[type]){ d.jenis = type; type = 'master'; }\n    var c = CFG[type];\n    if(!c) return out({status:'error', message:'type tidak dikenal: '+d.type});\n    var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ensure(ss, c);\n    if(type==='master') migrate(ss, sh);\n    var rows = sh.getDataRange().getValues();\n    var idx = c.k.map(function(k){ return c.h.indexOf(k); }); // kunci selalu di kolom awal\n    var hdr = sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(function(x){return String(x).toLowerCase().trim();});\n    var vals = hdr.map(function(h){ return d[h]==null ? '' : d[h]; });\n    for(var i=1;i<rows.length;i++){\n      var same = idx.every(function(ci, n){ return norm(rows[i][ci]) === String(d[c.k[n]]==null?'':d[c.k[n]]).trim().toLowerCase(); });\n      if(same){\n        if(d.hapus) sh.deleteRow(i+1); else sh.getRange(i+1,1,1,vals.length).setValues([vals]);\n        return out({status:'ok'});\n      }\n    }\n    if(!d.hapus) sh.appendRow(vals);\n    return out({status:'ok'});\n  }catch(err){\n    return out({status:'error', message:String(err&&err.message?err.message:err)});\n  }finally{ lock.releaseLock(); }\n}\n\n// STRUKTUR SHEET (otomatis):\n// Master      : jenis | nama | agensi | ppn | aktif       (jenis = agensi / akun)\n//               baris agensi: isi nama + ppn (%, beda tiap agensi)\n//               baris akun  : isi nama + agensi (pemilik); ppn kosong\n//               aktif = 'tidak' untuk menyembunyikan\n// TopUpAgensi : id | tanggal | agensi | nominal | catatan  (setoran saldo ke agensi)\n// TopUpAkun   : id | tanggal | akun | nominal | catatan    (saldo dialokasikan ke akun iklan)\n// SpendAkun   : tanggal | akun | spend | ppn | spendppn | kemarin | hari | h24 | sdcut  (upsert per tanggal+akun)\n//               h24 = spend 24 jam kemarin | sdcut = spend kemarin s/d cut-off | kemarin = h24-sdcut | hari = spend hari ini s/d cut-off | spend = kemarin+hari\n// SaldoAwal   : bulan (yyyy-MM-01) | jenis (agensi/akun) | nama | nominal   (patokan saldo awal per bulan)\n// PindahSaldo : id | tanggal | dari | ke | nominal | catatan | jam   (sisa saldo dipindah antar akun iklan; tidak dihitung sebagai spend / top up)\n// Hutang ke agensi TIDAK disimpan: dihitung otomatis dari saldo agensi (top up agensi - top up akun) yang minus.\n// Sisa saldo akun = total TopUpAkun - total SpendAkun | Saldo agensi = TopUpAgensi - TopUpAkun milik agensi itu\n";
 $('#scriptCode').textContent=APPS_SCRIPT_CODE;
 $('#bShowScript').onclick=()=>{const b=$('#scriptBox'),v=b.style.display!=='none';b.style.display=v?'none':'block';$('#bShowScript').textContent=v?'</> Lihat Kode Apps Script':'Sembunyikan Kode'};
 $('#bCopyScript').onclick=()=>navigator.clipboard.writeText(APPS_SCRIPT_CODE).then(()=>toast('Kode Apps Script disalin'));
@@ -1278,7 +1283,7 @@ if(S.url)pull(true);else setSt('sim','Mode lokal (belum terhubung)');
     if(t.dataset.tad!==undefined){sel('#taTgl').value=addDay(iso(new Date()),+t.dataset.tad);return}
     if(t.dataset.tanow){sel('#taJam').value=nowT();return}
     if(t.dataset.addnom){const el=sel('#taNom');if(t.dataset.addnom==='clear'){el.value=''}else{el.value=fmtN(num('#taNom')+(+t.dataset.addnom))}input(el);el.focus();return}
-    if(t.dataset.his){$$('#hisSeg button').forEach(b=>b.classList.toggle('on',b===t));sel('#his-tk').classList.toggle('on',t.dataset.his==='tk');sel('#his-sp').classList.toggle('on',t.dataset.his==='sp');return}
+    if(t.dataset.his){$$('#hisSeg button').forEach(b=>b.classList.toggle('on',b===t));sel('#his-tk').classList.toggle('on',t.dataset.his==='tk');sel('#his-sp').classList.toggle('on',t.dataset.his==='sp');sel('#his-pn').classList.toggle('on',t.dataset.his==='pn');return}
     if(t.classList.contains('fillb')){const r=t.closest('tr'),i=r.querySelector('.gi'),v=+t.parentElement.dataset.v||0;i.value=v?fmtN(v):'0';input(i);i.focus();return}
     if(t.id==='sbFillAll'){let n=0;$$('#gBody-awal tr[data-k]').forEach(r=>{if(r.style.display==='none')return;const i=r.querySelector('.gi');if(i.value.trim())return;i.value=(+r.cells[2].dataset.v)?fmtN(+r.cells[2].dataset.v):'0';n++;input(i)});toast(n?n+' kolom diisi dari nilai terhitung — klik Simpan Patokan':'Tidak ada kolom kosong');return}
     if(t.id==='sbPrev'||t.id==='sbNext'){const el=sel('#sbBln'),[y,m]=(el.value||iso(new Date()).slice(0,7)).split('-').map(Number),d=new Date(y,m-1+(t.id==='sbNext'?1:-1),1);
@@ -1366,5 +1371,105 @@ if(S.url)pull(true);else setSt('sim','Mode lokal (belum terhubung)');
   render();
 })();
 </script>
+<style id="pindahCss">
+.pm-ov{position:fixed;inset:0;z-index:1500;background:rgba(5,8,12,.6);display:none;align-items:flex-start;justify-content:center;padding:6vh 16px 24px;overflow:auto}
+.pm-ov.on{display:flex}
+.pm{width:100%;max-width:580px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.4)}
+.pm-h{display:flex;justify-content:space-between;gap:14px;padding:18px 20px 6px}.pm-h h3{margin:0 0 4px;font-size:17px}
+.pm-x{background:none;border:0;color:var(--muted);font-size:18px;cursor:pointer;line-height:1;padding:4px 8px;border-radius:6px;align-self:flex-start}.pm-x:hover{color:var(--text);background:var(--panel-2)}
+.pm-b{display:grid;gap:14px;padding:14px 20px}
+.pm-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pm-b label{display:grid;gap:6px;font-size:12.5px;font-weight:600;color:var(--muted);min-width:0}
+.pm-b select,.pm-b input{width:100%;min-width:0;box-sizing:border-box}
+.pm-money{display:flex;align-items:center;gap:8px;background:var(--panel-2);border:1px solid var(--line);border-radius:7px;padding:0 10px}
+.pm-money span{color:var(--muted);font-weight:600}
+.pm-money input{border:0 !important;background:transparent !important;box-shadow:none !important;font-size:16px;font-weight:700;padding:9px 0}
+.pm-prev{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:8px;font-size:13px}
+.pm-pr{display:flex;justify-content:space-between;gap:12px}.pm-pr span{color:var(--muted)}.pm-pr b{font-variant-numeric:tabular-nums}
+.pm-pr em{font-style:normal;color:var(--green)}.pm-pr em.neg{color:var(--red)}
+.pm-f{display:flex;justify-content:flex-end;gap:10px;padding:12px 20px 18px;border-top:1px solid var(--line)}
+@media(max-width:560px){.pm-row{grid-template-columns:1fr}}
+</style>
+<script id="uxPindah">
+/* ===== Pindah Saldo antar akun: akun asal berkurang, akun tujuan bertambah; bukan spend, bukan top up agensi ===== */
+(function(){
+  const sel=s=>document.querySelector(s);
+  const ov=document.createElement('div');ov.className='pm-ov';ov.id='pmOv';
+  ov.innerHTML=`<div class="pm" role="dialog" aria-modal="true" aria-labelledby="pmT">
+    <div class="pm-h"><div><h3 id="pmT">🔁 Pindah Saldo Antar Akun</h3><div class="note">Untuk akun yang mati: pindahkan sisa saldonya ke akun lain. Dicatat sebagai satu transaksi, tidak dihitung sebagai Spend maupun Top Up Agensi.</div></div><button type="button" class="pm-x" id="pmX" aria-label="Tutup">✕</button></div>
+    <div class="pm-b">
+      <div class="pm-row"><label>Dari akun (asal)<select id="pmDari"></select></label><label>Ke akun (tujuan)<select id="pmKe"></select></label></div>
+      <div class="pm-row"><label>Tanggal<input type="date" id="pmTgl"></label><label>Jam<input type="time" id="pmJam"></label></div>
+      <label>Nominal<div class="pm-money"><span>Rp</span><input data-money inputmode="decimal" id="pmNom" placeholder="mis. 1,5jt" autocomplete="off"></div></label>
+      <div><button type="button" class="qchip" id="pmAll">Pindahkan semua sisa saldo akun asal</button></div>
+      <div class="pm-prev" id="pmPrev"></div>
+      <label>Catatan<input id="pmCat" placeholder="Opsional, mis. akun A kena banned" autocomplete="off"></label>
+    </div>
+    <div class="pm-f"><button type="button" class="btn sec" id="pmCancel">Batal</button><button type="button" class="btn" id="pmSave">💾 Simpan Pemindahan</button></div></div>`;
+  document.body.appendChild(ov);
+  const v=id=>sel('#'+id).value;
+  const effD=(t,j)=>(j&&j>cutT(t))?addDay(t,1):t;           /* jam lewat cut-off masuk periode berikutnya (sama seperti top up) */
+  const saldo=(nm,t,j)=>balAt('akun',nm,addDay(effD(t,j),1));
+  function opts(skip,cur,t,j){
+    const by={};D.akun.forEach(a=>{const g=a.agensi||'(tanpa agensi)';(by[g]=by[g]||[]).push(a)});
+    return '<option value="">— pilih akun —</option>'+Object.keys(by).sort((x,y)=>x.localeCompare(y)).map(g=>'<optgroup label="'+esc(g)+'">'+by[g].sort((x,y)=>String(x.nama).localeCompare(y.nama)).map(a=>'<option value="'+esc(a.nama)+'"'+(same(a.nama,cur)?' selected':'')+(skip&&same(a.nama,skip)?' disabled':'')+'>'+esc(a.nama)+(a.aktif==='tidak'?' (nonaktif)':'')+' · sisa '+rp(saldo(a.nama,t,j))+'</option>').join('')+'</optgroup>').join('');
+  }
+  function refresh(){
+    const t=v('pmTgl')||iso(new Date()),j=v('pmJam'),d=v('pmDari'),k=v('pmKe');
+    sel('#pmDari').innerHTML=opts(k,d,t,j);sel('#pmKe').innerHTML=opts(d,k,t,j);
+    sel('#pmDari').value=d;sel('#pmKe').value=k;prev();
+  }
+  function prev(){
+    const d=v('pmDari'),k=v('pmKe'),t=v('pmTgl')||iso(new Date()),j=v('pmJam'),n=parseRp(v('pmNom')),box=sel('#pmPrev');
+    if(!d||!k){box.innerHTML='<div class="note">Pilih akun asal dan akun tujuan untuk melihat dampaknya.</div>';return}
+    const sd=saldo(d,t,j),sk=saldo(k,t,j),ad=D.akun.find(a=>same(a.nama,d)),ak=D.akun.find(a=>same(a.nama,k));
+    let h=`<div class="pm-pr"><span>${esc(d)}</span><b>${rp(sd)} → <em class="${sd-n<0?'neg':''}">${rp(sd-n)}</em></b></div><div class="pm-pr"><span>${esc(k)}</span><b>${rp(sk)} → <em>${rp(sk+n)}</em></b></div>`;
+    if(ad&&ak)h+=same(ad.agensi,ak.agensi)?`<div class="note">Satu agensi (${esc(ad.agensi)}): saldo agensi tidak berubah.</div>`:`<div class="note">Beda agensi: saldo agensi <b>${esc(ad.agensi)}</b> naik ${rp(n)} (dana kembali jadi titipan), saldo agensi <b>${esc(ak.agensi)}</b> turun ${rp(n)}.</div>`;
+    if(n>sd)h+='<div class="note" style="color:var(--yellow)">⚠️ Nominal melebihi sisa saldo akun asal — saldonya akan minus.</div>';
+    if(j&&j>cutT(t))h+=`<div class="note">⏰ Jam lewat cut-off ${cutT(t)} — dihitung ke tanggal ${addDay(t,1)}.</div>`;
+    box.innerHTML=h;
+  }
+  function open(dari){
+    sel('#pmTgl').value=iso(new Date());sel('#pmJam').value=nowT();sel('#pmNom').value='';sel('#pmCat').value='';
+    sel('#pmDari').innerHTML='';sel('#pmKe').innerHTML='';
+    refresh();if(dari){sel('#pmDari').value=dari;refresh()}
+    ov.classList.add('on');setTimeout(()=>sel(dari?'#pmKe':'#pmDari').focus(),30);
+  }
+  const close=()=>ov.classList.remove('on');
+  function doSave(){
+    const d=v('pmDari'),k=v('pmKe'),t=v('pmTgl'),j=v('pmJam')||nowT(),n=parseRp(v('pmNom')),cat=v('pmCat').trim();
+    if(!d||!k)return toast('Pilih akun asal dan akun tujuan');
+    if(same(d,k))return toast('Akun asal dan tujuan tidak boleh sama');
+    if(!t)return toast('Isi tanggal pemindahan');
+    if(!(n>0))return toast('Isi nominal yang dipindahkan');
+    const sd=saldo(d,t,j);
+    if(n>sd&&!confirm('Nominal ('+rp(n)+') lebih besar dari sisa saldo '+d+' ('+rp(sd)+'). Saldo akun asal akan minus. Tetap simpan?'))return;
+    const o={id:uid(),tanggal:t,jam:j,dari:d,ke:k,nominal:n,catatan:cat};
+    D.pindah.push(o);save();renderAll();close();
+    push('pindah',o).then(r=>syncToast([r],1));
+  }
+  document.addEventListener('click',e=>{
+    const t=e.target.closest&&e.target.closest('[data-pindah]');
+    if(t){e.preventDefault();open(t.dataset.pindah==='1'?'':t.dataset.pindah);return}
+    if(e.target===ov)close();
+  });
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('on'))close()});
+  ['pmDari','pmKe','pmTgl','pmJam'].forEach(id=>sel('#'+id).addEventListener('change',refresh));
+  sel('#pmNom').addEventListener('input',prev);
+  sel('#pmNom').addEventListener('keydown',e=>{if(e.key==='Enter')doSave()});
+  sel('#pmAll').onclick=()=>{const d=v('pmDari');if(!d)return toast('Pilih akun asal dulu');const sd=saldo(d,v('pmTgl')||iso(new Date()),v('pmJam'));if(sd<=0)return toast('Sisa saldo akun asal sudah 0');sel('#pmNom').value=fmtN(sd);prev()};
+  sel('#pmX').onclick=sel('#pmCancel').onclick=close;sel('#pmSave').onclick=doSave;
+
+  /* riwayat */
+  function renderH(){
+    const rows=D.pindah.filter(x=>inP(x.tanggal)).sort((a,b)=>(b.tanggal+(b.jam||'')).localeCompare(a.tanggal+(a.jam||'')));
+    if(sel('#tPn'))pager('tPn',rows.map(x=>`<tr><td>${esc(x.tanggal)} <span class="note">${esc(x.jam||'')}</span></td><td>${esc(x.dari)}</td><td>${esc(x.ke)}</td><td class="r">${rp(x.nominal)}</td><td>${esc(x.catatan)}</td><td><button class="btn del" data-deltp="pindah" data-id="${esc(x.id)}">Hapus</button></td></tr>`),'<tr><td colspan="6" class="note">Kosong.</td></tr>');
+    const n=sel('#nHpn');if(n)n.textContent=rows.length?'· '+rows.length:'';
+  }
+  const _r=renderAll;renderAll=function(){_r.apply(this,arguments);try{renderH()}catch(e){console.error(e)}};
+  renderH();
+})();
+</script>
+
 </body>
 </html>
